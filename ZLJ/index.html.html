@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💗 Love you 💗</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #000;
+            overflow: hidden;
+            font-family: "Arial", sans-serif;
+        }
+        .title {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #ff69b4;
+            font-size: 28px;
+            font-weight: bold;
+            z-index: 100;
+        }
+        canvas {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="title">💗 Love you 💗</div>
+    <canvas id="heartCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('heartCanvas');
+        const ctx = canvas.getContext('2d');
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        canvas.width = width;
+        canvas.height = height;
+
+        function heartPoint(t, scale, offsetX, offsetY) {
+            const x = 16 * Math.pow(Math.sin(t), 3);
+            const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+            return {
+                x: x * scale + offsetX,
+                y: -y * scale + offsetY
+            };
+        }
+
+        // 爱心轮廓铺满密集点
+        function drawCenterHeart(cx, cy, scale) {
+            ctx.save();
+            ctx.fillStyle = "#ff77a8";
+            for (let t = 0; t < Math.PI * 2; t += 0.03) {
+                const p = heartPoint(t, scale, cx, cy);
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        class HeartParticle {
+            constructor() {
+                this.t = Math.random() * Math.PI * 2;
+                this.maxScale = Math.min(width, height) * 0.25;
+                this.offsetX = width / 2;
+                this.offsetY = height / 2;
+                this.size = Math.random() * 4 + 2;
+                this.color = `rgba(255, 105, 180, ${Math.random() * 0.6 + 0.4})`;
+                this.speed = Math.random() * 0.02 + 0.01;
+            }
+            update(beatScale) {
+                this.t += this.speed;
+                if (this.t > Math.PI * 2) this.t = 0;
+                const pos = heartPoint(this.t, this.maxScale * beatScale, this.offsetX, this.offsetY);
+                this.x = pos.x;
+                this.y = pos.y;
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+            }
+        }
+
+        class TextParticle {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.baseSize = Math.random() * 20 + 12;
+                this.size = this.baseSize;
+                const colors = [
+                    'rgba(255, 255, 255, 0.7)',
+                    'rgba(255, 105, 180, 0.8)',
+                    'rgba(255, 215, 0, 0.7)',
+                    'rgba(144, 238, 144, 0.7)',
+                    'rgba(173, 216, 230, 0.7)',
+                    'rgba(255, 165, 0, 0.7)'
+                ];
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.text = 'zlj';
+            }
+            update(beatScale) {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.size = this.baseSize * beatScale;
+                if (this.x < 0 || this.x > width) this.vx *= -1;
+                if (this.y < 0 || this.y > height) this.vy *= -1;
+            }
+            draw() {
+                ctx.font = `bold ${this.size}px Arial`;
+                ctx.fillStyle = this.color;
+                ctx.fillText(this.text, this.x, this.y);
+            }
+        }
+
+        const heartParticles = Array.from({ length: 800 }, () => new HeartParticle());
+        const textParticles = Array.from({ length: 55 }, () => new TextParticle());
+
+        let beatTime = 0;
+        function animate() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+            ctx.fillRect(0, 0, width, height);
+
+            beatTime += 0.05;
+            const beatScale = 1 + Math.sin(beatTime) * 0.18;
+
+            drawCenterHeart(width / 2, height / 2, 10 * beatScale);
+
+            heartParticles.forEach(p => {
+                p.update(beatScale);
+                p.draw();
+            });
+
+            textParticles.forEach(p => {
+                p.update(beatScale);
+                p.draw();
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', () => {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+        });
+
+        animate();
+    </script>
+</body>
+</html>
